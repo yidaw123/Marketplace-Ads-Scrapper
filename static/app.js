@@ -2405,7 +2405,6 @@ const SEARCHABLE_SELECT_IDS = [
   "creator-country",
   "creator-province",
   "creator-city",
-  "creator-sort",
 ];
 
 function closeAllSearchableSelects(exceptWrap = null) {
@@ -3025,22 +3024,16 @@ async function loadCreators() {
   applyCreatorsSortAndRender();
 }
 
+let currentCreatorSort = "email_first";
+
 function toggleCreatorColumnSort(col) {
-  const sortEl = document.getElementById("creator-sort");
-  if (!sortEl) return;
-  const cur = sortEl.value || "email_first";
-  let next = "email_first";
   if (col === "name") {
-    next = cur === "name_asc" ? "name_desc" : "name_asc";
+    currentCreatorSort = currentCreatorSort === "name_asc" ? "name_desc" : "name_asc";
   } else if (col === "category") {
-    next = cur === "category_asc" ? "category_desc" : "category_asc";
+    currentCreatorSort = currentCreatorSort === "category_asc" ? "category_desc" : "category_asc";
   } else if (col === "audience") {
-    next = cur === "audience_desc" ? "audience_asc" : "audience_desc";
-  } else if (col === "email") {
-    next = "email_first";
+    currentCreatorSort = currentCreatorSort === "audience_desc" ? "audience_asc" : "audience_desc";
   }
-  sortEl.value = next;
-  if (typeof syncSearchableSelect === "function") syncSearchableSelect("creator-sort");
   applyCreatorsSortAndRender();
 }
 
@@ -3049,7 +3042,6 @@ function updateCreatorSortHeaderArrows(sortBy) {
     ["csort-arrow-name", ["name_asc", "name_desc"]],
     ["csort-arrow-category", ["category_asc", "category_desc"]],
     ["csort-arrow-audience", ["audience_desc", "audience_asc"]],
-    ["csort-arrow-email", ["email_first"]],
   ];
   specs.forEach(([id, keys]) => {
     const el = document.getElementById(id);
@@ -3060,13 +3052,13 @@ function updateCreatorSortHeaderArrows(sortBy) {
         ? ` <span style="color:#60a5fa;">&#9650;</span>`
         : ` <span style="color:#60a5fa;">&#9660;</span>`;
     } else {
-      el.innerHTML = ` <span style="opacity:0.35;font-size:0.7rem;">&#8693;</span>`;
+      el.innerHTML = ` <span style="opacity:0.45;font-size:0.75rem;">&#8693;</span>`;
     }
   });
 }
 
 function applyCreatorsSortAndRender() {
-  const sortBy = document.getElementById("creator-sort")?.value || "email_first";
+  const sortBy = currentCreatorSort || "email_first";
   updateCreatorSortHeaderArrows(sortBy);
   allFilteredCreators.sort((a, b) => {
     if (sortBy === "audience_desc") {
@@ -3297,8 +3289,7 @@ async function resetCreatorFilters() {
   });
   const sEl = document.getElementById("creator-search");
   if (sEl) sEl.value = "";
-  const sortEl = document.getElementById("creator-sort");
-  if (sortEl) sortEl.value = "email_first";
+  currentCreatorSort = "email_first";
   syncActiveCreatorKpiCard("all");
   updateCreatorSubServiceOptions();
   updateCreatorGeoOptions(false);
