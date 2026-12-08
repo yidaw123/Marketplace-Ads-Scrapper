@@ -598,9 +598,12 @@
             <label for="creator-sort">Sort By</label>
             <select id="creator-sort" onchange="applyCreatorsSortAndRender()">
               <option value="email_first">Business Email First + Audience</option>
-              <option value="audience_desc">Largest Audience First</option>
-              <option value="audience_asc">Smallest Audience First</option>
-              <option value="name_asc">Name (A to Z)</option>
+              <option value="name_asc">Creator Name (A to Z)</option>
+              <option value="name_desc">Creator Name (Z to A)</option>
+              <option value="category_asc">Trade Category (A to Z)</option>
+              <option value="category_desc">Trade Category (Z to A)</option>
+              <option value="audience_desc">Audience (Largest First)</option>
+              <option value="audience_asc">Audience (Smallest First)</option>
             </select>
           </div>
           <div style="align-self:end;">
@@ -619,11 +622,11 @@
           <table>
             <thead>
               <tr>
-                <th>Creator &amp; Bio</th>
-                <th style="width:220px;">Trade &amp; Task Category</th>
-                <th style="width:140px;">Audience</th>
+                <th style="cursor:pointer;user-select:none;" onclick="toggleCreatorColumnSort('name')" title="Click to sort by Creator Name">Creator &amp; Bio<span id="csort-arrow-name"></span></th>
+                <th style="width:220px;cursor:pointer;user-select:none;" onclick="toggleCreatorColumnSort('category')" title="Click to sort by Trade Category">Trade &amp; Task Category<span id="csort-arrow-category"></span></th>
+                <th style="width:140px;cursor:pointer;user-select:none;" onclick="toggleCreatorColumnSort('audience')" title="Click to sort by Audience Size">Audience<span id="csort-arrow-audience"></span></th>
                 <th style="width:230px;">Social Profiles</th>
-                <th style="width:240px;">Business Contact</th>
+                <th style="width:240px;cursor:pointer;user-select:none;" onclick="toggleCreatorColumnSort('email')" title="Click to prioritize Creators with Business Email">Business Contact<span id="csort-arrow-email"></span></th>
               </tr>
             </thead>
             <tbody id="creators-tbody"></tbody>
@@ -750,6 +753,6 @@
     </div>
   </div>
 
-  <script src="./static/app.js?v=35"></script>
+  <script src="./static/app.js?v=36"></script>
 </body>
 </html>

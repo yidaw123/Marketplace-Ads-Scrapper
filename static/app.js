@@ -3025,8 +3025,49 @@ async function loadCreators() {
   applyCreatorsSortAndRender();
 }
 
+function toggleCreatorColumnSort(col) {
+  const sortEl = document.getElementById("creator-sort");
+  if (!sortEl) return;
+  const cur = sortEl.value || "email_first";
+  let next = "email_first";
+  if (col === "name") {
+    next = cur === "name_asc" ? "name_desc" : "name_asc";
+  } else if (col === "category") {
+    next = cur === "category_asc" ? "category_desc" : "category_asc";
+  } else if (col === "audience") {
+    next = cur === "audience_desc" ? "audience_asc" : "audience_desc";
+  } else if (col === "email") {
+    next = "email_first";
+  }
+  sortEl.value = next;
+  if (typeof syncSearchableSelect === "function") syncSearchableSelect("creator-sort");
+  applyCreatorsSortAndRender();
+}
+
+function updateCreatorSortHeaderArrows(sortBy) {
+  const specs = [
+    ["csort-arrow-name", ["name_asc", "name_desc"]],
+    ["csort-arrow-category", ["category_asc", "category_desc"]],
+    ["csort-arrow-audience", ["audience_desc", "audience_asc"]],
+    ["csort-arrow-email", ["email_first"]],
+  ];
+  specs.forEach(([id, keys]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (keys.includes(sortBy)) {
+      const isAsc = sortBy.endsWith("_asc");
+      el.innerHTML = isAsc
+        ? ` <span style="color:#60a5fa;">&#9650;</span>`
+        : ` <span style="color:#60a5fa;">&#9660;</span>`;
+    } else {
+      el.innerHTML = ` <span style="opacity:0.35;font-size:0.7rem;">&#8693;</span>`;
+    }
+  });
+}
+
 function applyCreatorsSortAndRender() {
   const sortBy = document.getElementById("creator-sort")?.value || "email_first";
+  updateCreatorSortHeaderArrows(sortBy);
   allFilteredCreators.sort((a, b) => {
     if (sortBy === "audience_desc") {
       return (b.audience_count || 0) - (a.audience_count || 0);
@@ -3035,7 +3076,18 @@ function applyCreatorsSortAndRender() {
       return (a.audience_count || 0) - (b.audience_count || 0);
     }
     if (sortBy === "name_asc") {
-      return String(a.name || "").localeCompare(String(b.name || ""));
+      return String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" });
+    }
+    if (sortBy === "name_desc") {
+      return String(b.name || "").localeCompare(String(a.name || ""), undefined, { sensitivity: "base" });
+    }
+    if (sortBy === "category_asc" || sortBy === "category_desc") {
+      const dir = sortBy === "category_asc" ? 1 : -1;
+      const catCmp = String(a.primary_category || "").localeCompare(String(b.primary_category || ""), undefined, { sensitivity: "base" });
+      if (catCmp !== 0) return catCmp * dir;
+      const subCmp = String(a.sub_service || "").localeCompare(String(b.sub_service || ""), undefined, { sensitivity: "base" });
+      if (subCmp !== 0) return subCmp * dir;
+      return (b.audience_count || 0) - (a.audience_count || 0);
     }
     const ea = String(a.business_email || "").trim() ? 0 : 1;
     const eb = String(b.business_email || "").trim() ? 0 : 1;
