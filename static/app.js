@@ -69,7 +69,33 @@ function syncActiveKpiCard(intentVal) {
 function quickSelectIntent(intentVal) {
   analyticsIntent = intentVal || "demand_only";
   syncActiveKpiCard(analyticsIntent);
+  const intentSel = document.getElementById("filter-intent");
+  if (intentSel) {
+    intentSel.value = analyticsIntent;
+    if (typeof syncSearchableSelect === "function") syncSearchableSelect("filter-intent");
+  }
   loadTrends();
+  loadPosts();
+}
+
+function toggleListingsCharts() {
+  const wrap = document.getElementById("listings-analytics-wrap");
+  const btn = document.getElementById("toggle-listings-charts-btn");
+  if (!wrap) return;
+  const hidden = wrap.classList.toggle("hidden");
+  if (btn) {
+    btn.textContent = hidden ? "Show Analytics Charts" : "Hide Charts (Leads Focus)";
+  }
+}
+
+function toggleCreatorsChartDrawer() {
+  const drawer = document.getElementById("creators-chart-drawer");
+  const btn = document.getElementById("toggle-creators-chart-btn");
+  if (!drawer) return;
+  const hidden = drawer.classList.toggle("hidden");
+  if (btn) {
+    btn.innerHTML = hidden ? "Trade Breakdown &#9662;" : "Hide Trade Breakdown &#9652;";
+  }
 }
 
 function onIntentDropdownChange() {
@@ -2398,8 +2424,6 @@ const SEARCHABLE_SELECT_IDS = [
   "filter-sort",
   "creator-category",
   "creator-sub-service",
-  "creator-platform",
-  "creator-tier",
   "creator-contact",
   "creator-contacted",
   "creator-country",
@@ -2753,17 +2777,27 @@ function renderCreatorsKPIs(kpis, tierCounts = {}) {
   setVal("ckpi-micro-mid", kpis.micro_mid_tier);
 
   setVal("splat-count-all", kpis.total_creators);
-  setVal("splat-count-youtube", kpis.on_youtube);
-  setVal("splat-count-instagram", kpis.on_instagram);
-  setVal("splat-count-tiktok", kpis.on_tiktok);
-  setVal("splat-count-facebook", kpis.on_facebook);
-  setVal("splat-count-pinterest", kpis.on_pinterest);
-  setVal("splat-count-threads", kpis.on_threads);
-  setVal("splat-count-x", kpis.on_x);
-  setVal("splat-count-linkedin", kpis.on_linkedin);
-  setVal("splat-count-reddit", kpis.on_reddit);
-  setVal("splat-count-amazon", kpis.on_amazon);
-  setVal("splat-count-bluesky", kpis.on_bluesky);
+  const platCounts = {
+    youtube: kpis.on_youtube || 0,
+    instagram: kpis.on_instagram || 0,
+    tiktok: kpis.on_tiktok || 0,
+    facebook: kpis.on_facebook || 0,
+    pinterest: kpis.on_pinterest || 0,
+    threads: kpis.on_threads || 0,
+    x: kpis.on_x || 0,
+    linkedin: kpis.on_linkedin || 0,
+    reddit: kpis.on_reddit || 0,
+    amazon: kpis.on_amazon || 0,
+    bluesky: kpis.on_bluesky || 0,
+  };
+  Object.entries(platCounts).forEach(([platKey, cnt]) => {
+    setVal(`splat-count-${platKey}`, cnt);
+    const btn = document.querySelector(`#creator-platform-strip .quick-pill[data-plat="${platKey}"]`);
+    if (btn) {
+      const isSelected = (document.getElementById("creator-platform")?.value || "all") === platKey;
+      btn.style.display = (cnt > 0 || isSelected) ? "" : "none";
+    }
+  });
 
   setVal("stier-count-all", kpis.total_creators);
   setVal("stier-count-nano", tierCounts.nano);
@@ -3125,7 +3159,103 @@ function formatCreatorLocationText(c) {
   return ctry;
 }
 
+function clearSingleCreatorFilter(kind) {
+  if (kind === "platform") {
+    const el = document.getElementById("creator-platform");
+    if (el) el.value = "all";
+  } else if (kind === "tier") {
+    const el = document.getElementById("creator-tier");
+    if (el) el.value = "all";
+  } else if (kind === "category") {
+    const el = document.getElementById("creator-category");
+    if (el) el.value = "all";
+    const sub = document.getElementById("creator-sub-service");
+    if (sub) sub.value = "all";
+    updateCreatorSubServiceOptions();
+  } else if (kind === "sub_service") {
+    const sub = document.getElementById("creator-sub-service");
+    if (sub) sub.value = "all";
+  } else if (kind === "contact") {
+    const el = document.getElementById("creator-contact");
+    if (el) el.value = "all";
+  } else if (kind === "contacted") {
+    const el = document.getElementById("creator-contacted");
+    if (el) el.value = "all";
+  } else if (kind === "country") {
+    const el = document.getElementById("creator-country");
+    if (el) el.value = "all";
+    const prov = document.getElementById("creator-province");
+    const city = document.getElementById("creator-city");
+    if (prov) prov.value = "all";
+    if (city) city.value = "all";
+    updateCreatorGeoOptions(false);
+  } else if (kind === "province") {
+    const prov = document.getElementById("creator-province");
+    const city = document.getElementById("creator-city");
+    if (prov) prov.value = "all";
+    if (city) city.value = "all";
+    updateCreatorGeoOptions(true);
+  } else if (kind === "city") {
+    const city = document.getElementById("creator-city");
+    if (city) city.value = "all";
+  } else if (kind === "search") {
+    const s = document.getElementById("creator-search");
+    if (s) s.value = "";
+  }
+  syncCreatorStripPills();
+  syncActiveCreatorKpiCard("");
+  if (typeof syncAllSearchableSelects === "function") syncAllSearchableSelects();
+  loadCreators();
+}
+
+function renderCreatorActiveFilterChips() {
+  const wrap = document.getElementById("creator-active-chips");
+  if (!wrap) return;
+  const platLabels = {
+    youtube: "YouTube", instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook",
+    pinterest: "Pinterest", threads: "Threads", x: "X / Twitter", linkedin: "LinkedIn",
+    reddit: "Reddit", amazon: "Amazon Shop", bluesky: "Bluesky",
+  };
+  const tierLabels = {
+    micro_mid: "10K–500K Tier", nano: "Nano (<10K)", micro: "Micro (10K–100K)",
+    mid: "Mid (100K–500K)", macro: "Macro (500K–1M)", mega: "Mega (1M+)",
+  };
+  const chips = [];
+  const plat = document.getElementById("creator-platform")?.value || "all";
+  const tier = document.getElementById("creator-tier")?.value || "all";
+  const cat = document.getElementById("creator-category")?.value || "all";
+  const sub = document.getElementById("creator-sub-service")?.value || "all";
+  const ctry = document.getElementById("creator-country")?.value || "all";
+  const prov = document.getElementById("creator-province")?.value || "all";
+  const city = document.getElementById("creator-city")?.value || "all";
+  const contact = document.getElementById("creator-contact")?.value || "all";
+  const contacted = document.getElementById("creator-contacted")?.value || "all";
+  const search = (document.getElementById("creator-search")?.value || "").trim();
+
+  if (plat !== "all") chips.push(["platform", platLabels[plat] || plat]);
+  if (tier !== "all") chips.push(["tier", tierLabels[tier] || tier]);
+  if (cat !== "all") chips.push(["category", cat]);
+  if (sub !== "all") chips.push(["sub_service", sub]);
+  if (ctry !== "all") chips.push(["country", ctry === "North America" ? "US & Canada" : ctry]);
+  if (prov !== "all") chips.push(["province", prov]);
+  if (city !== "all") chips.push(["city", city]);
+  if (contact !== "all") chips.push(["contact", contact === "has_email" ? "Has Email" : "Has Email/Site"]);
+  if (contacted !== "all") chips.push(["contacted", contacted === "contacted" ? "Contacted" : "Not Contacted"]);
+  if (search) chips.push(["search", `"${search}"`]);
+
+  if (!chips.length) {
+    wrap.innerHTML = "";
+    return;
+  }
+  wrap.innerHTML = chips.map(([kind, label]) =>
+    `<button type="button" class="active-fchip" onclick="clearSingleCreatorFilter('${kind}')" title="Remove filter">${esc(label)} &times;</button>`
+  ).join("") + (chips.length > 1
+    ? `<button type="button" class="active-fchip" style="background:transparent;border-color:var(--border);color:var(--muted);" onclick="resetCreatorFilters()">Clear all</button>`
+    : "");
+}
+
 function renderCreatorsPage() {
+  renderCreatorActiveFilterChips();
   const total = allFilteredCreators.length;
   const totalPages = Math.max(1, Math.ceil(total / creatorsPageSize));
   if (creatorsCurrentPage > totalPages) creatorsCurrentPage = totalPages;

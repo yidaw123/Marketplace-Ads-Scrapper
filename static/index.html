@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HustleOn Market &amp; Partner Lead Explorer</title>
-  <link rel="stylesheet" href="./static/styles.css?v=25" />
+  <link rel="stylesheet" href="./static/styles.css?v=26" />
 </head>
 <body>
   <div class="container">
@@ -36,9 +36,12 @@
 
     <div id="page-listings">
     <!-- Clickable KPI Strip (Acts as Quick Intent Filters) -->
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-      <h2 style="font-size:0.95rem;font-weight:600;color:var(--text);">Section 1: Market Volume Summary &amp; Quick Intent Filters</h2>
-      <span style="font-size:0.76rem;color:var(--muted);">Click any card to filter the dashboard by post type</span>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <h2 style="font-size:0.95rem;font-weight:600;color:var(--text);display:inline;">Market Volume &amp; Quick Intent Filters</h2>
+        <span style="font-size:0.76rem;color:var(--muted);margin-left:8px;">Click any card to filter charts &amp; leads below</span>
+      </div>
+      <button type="button" class="secondary" id="toggle-listings-charts-btn" onclick="toggleListingsCharts()" style="padding:5px 11px;font-size:0.78rem;">Hide Charts (Leads Focus)</button>
     </div>
     <div class="kpi-strip">
       <div class="kpi-card active" id="kpi-card-demand_only" onclick="quickSelectIntent('demand_only')">
@@ -68,6 +71,7 @@
       </div>
     </div>
 
+    <div id="listings-analytics-wrap">
     <!-- Stock-Market Style Demand Trend & Seasonality Chart -->
     <div class="card" style="margin-bottom: 18px;">
       <div class="trend-header">
@@ -207,6 +211,7 @@
         </div>
       </div>
     </div>
+    </div> <!-- /#listings-analytics-wrap -->
 
     <!-- Leads Explorer -->
     <div id="view-leads">
@@ -368,208 +373,128 @@
     </div>
     </div> <!-- /#page-listings -->
 
-    <!-- Affiliate Creators Tab -->
+    <!-- Affiliate Creators Tab (Above-the-Fold Workbench) -->
     <div id="page-creators" class="hidden">
-      <div class="card" style="margin-bottom:18px;padding:16px 18px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-          <div>
-            <h2 style="font-size:1.08rem;font-weight:700;color:#fff;margin-bottom:4px;">DIY &amp; Home Improvement Affiliate Creators</h2>
-            <p style="font-size:0.82rem;color:var(--muted);">
-              Discover public DIY influencers across YouTube, Linktree &amp; Websites, and Bluesky — extracting verified business emails and Instagram, TikTok, Facebook, X, Pinterest, Threads, LinkedIn, Reddit &amp; Amazon Shop links grouped into Trade &amp; Task Categories.
-            </p>
+      <div class="creator-workbench" id="creators-filter-panel">
+        <!-- Row 1: Quick Preset KPI Pills + Actions -->
+        <div class="creator-wb-top">
+          <div class="ckpi-inline-strip">
+            <div class="ckpi-pill active" id="ckpi-card-all" onclick="quickFilterCreators('all')" title="Show all verified DIY creators">
+              <span class="ckpi-pill-label">All Creators</span>
+              <span class="ckpi-pill-val" id="ckpi-total" style="color:#60a5fa">0</span>
+            </div>
+            <div class="ckpi-pill" id="ckpi-card-email" onclick="quickFilterCreators('email')" title="Filter to creators with a verified business email">
+              <span class="ckpi-pill-label">Has Email</span>
+              <span class="ckpi-pill-val" id="ckpi-email" style="color:#34d399">0</span>
+            </div>
+            <div class="ckpi-pill" id="ckpi-card-north_america" onclick="quickFilterCreators('north_america')" title="Filter to US &amp; Canada creators">
+              <span class="ckpi-pill-label">US &amp; Canada</span>
+              <span class="ckpi-pill-val" id="ckpi-na" style="color:#a78bfa">0</span>
+            </div>
+            <div class="ckpi-pill" id="ckpi-card-micro_mid" onclick="quickFilterCreators('micro_mid')" title="Filter to 10K–500K Micro &amp; Mid-Tier creators">
+              <span class="ckpi-pill-label">10K&ndash;500K Tier</span>
+              <span class="ckpi-pill-val" id="ckpi-micro-mid" style="color:#fbbf24">0</span>
+            </div>
+            <div class="ckpi-pill" id="ckpi-card-contacted" onclick="quickFilterCreators('contacted')" title="Filter to creators you marked Contacted">
+              <span class="ckpi-pill-label">Contacted</span>
+              <span class="ckpi-pill-val" id="ckpi-contacted" style="color:#38bdf8">0</span>
+            </div>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button id="scrape-creators-btn" onclick="triggerCreatorsScrape()">Scrape DIY Creators</button>
-            <button class="secondary" id="email-template-btn" onclick="openEmailTemplateModal()">Email Template</button>
-            <button class="secondary" id="export-creators-btn" onclick="handleExportCreatorsCsv(event)">Export Creators CSV</button>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <button type="button" class="secondary" id="toggle-creators-chart-btn" onclick="toggleCreatorsChartDrawer()" style="padding:6px 11px;font-size:0.78rem;">Trade Breakdown &#9662;</button>
+            <button id="scrape-creators-btn" onclick="triggerCreatorsScrape()" style="padding:6px 12px;font-size:0.79rem;">Scrape DIY Creators</button>
+            <button class="secondary" id="email-template-btn" onclick="openEmailTemplateModal()" style="padding:6px 11px;font-size:0.78rem;">Email Template</button>
+            <button class="secondary" id="export-creators-btn" onclick="handleExportCreatorsCsv(event)" style="padding:6px 11px;font-size:0.78rem;">Export CSV</button>
           </div>
         </div>
-      </div>
 
-      <!-- Creators KPI Strip -->
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-        <h2 style="font-size:0.95rem;font-weight:600;color:var(--text);">Section 1: Creator Outreach Summary &amp; Quick Filters</h2>
-        <span style="font-size:0.76rem;color:var(--muted);">Click any KPI card, platform, or audience tier to filter creators below</span>
-      </div>
-      <div class="kpi-strip" style="margin-bottom:14px;">
-        <div class="kpi-card active" id="ckpi-card-all" onclick="quickFilterCreators('all')">
-          <div class="kpi-label">Total DIY Creators</div>
-          <div class="kpi-val" id="ckpi-total" style="color:#60a5fa">0</div>
-          <div class="kpi-sub">All social creators</div>
-        </div>
-        <div class="kpi-card" id="ckpi-card-email" onclick="quickFilterCreators('email')">
-          <div class="kpi-label">Has Business Email</div>
-          <div class="kpi-val" id="ckpi-email" style="color:#34d399">0</div>
-          <div class="kpi-sub">Direct affiliate outreach</div>
-        </div>
-        <div class="kpi-card" id="ckpi-card-contacted" onclick="quickFilterCreators('contacted')">
-          <div class="kpi-label">Contacted</div>
-          <div class="kpi-val" id="ckpi-contacted" style="color:#38bdf8">0</div>
-          <div class="kpi-sub">Outreach tracked</div>
-        </div>
-        <div class="kpi-card" id="ckpi-card-north_america" onclick="quickFilterCreators('north_america')">
-          <div class="kpi-label">US &amp; Canada</div>
-          <div class="kpi-val" id="ckpi-na" style="color:#a78bfa">0</div>
-          <div class="kpi-sub">Target local regions</div>
-        </div>
-        <div class="kpi-card" id="ckpi-card-micro_mid" onclick="quickFilterCreators('micro_mid')">
-          <div class="kpi-label">Micro &amp; Mid-Tier</div>
-          <div class="kpi-val" id="ckpi-micro-mid" style="color:#fbbf24">0</div>
-          <div class="kpi-sub">10K &ndash; 500K audience</div>
-        </div>
-      </div>
+        <!-- Row 2: Inline Platform & Audience Size Quick-Filter Pills (No Duplicate Dropdowns) -->
+        <input type="hidden" id="creator-platform" value="all" />
+        <input type="hidden" id="creator-tier" value="all" />
+        <div class="creator-pill-rows">
+          <div class="creator-pill-row">
+            <span class="creator-row-tag">Platform</span>
+            <div class="quick-pill-strip" id="creator-platform-strip">
+              <button type="button" class="quick-pill active" data-plat="all" onclick="setCreatorPlatformQuick('all')">
+                All <span class="quick-pill-count" id="splat-count-all">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="youtube" onclick="setCreatorPlatformQuick('youtube')">
+                YouTube <span class="quick-pill-count" id="splat-count-youtube">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="instagram" onclick="setCreatorPlatformQuick('instagram')">
+                Instagram <span class="quick-pill-count" id="splat-count-instagram">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="tiktok" onclick="setCreatorPlatformQuick('tiktok')">
+                TikTok <span class="quick-pill-count" id="splat-count-tiktok">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="facebook" onclick="setCreatorPlatformQuick('facebook')">
+                Facebook <span class="quick-pill-count" id="splat-count-facebook">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="pinterest" onclick="setCreatorPlatformQuick('pinterest')">
+                Pinterest <span class="quick-pill-count" id="splat-count-pinterest">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="threads" onclick="setCreatorPlatformQuick('threads')">
+                Threads <span class="quick-pill-count" id="splat-count-threads">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="x" onclick="setCreatorPlatformQuick('x')">
+                X <span class="quick-pill-count" id="splat-count-x">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="linkedin" onclick="setCreatorPlatformQuick('linkedin')">
+                LinkedIn <span class="quick-pill-count" id="splat-count-linkedin">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="reddit" onclick="setCreatorPlatformQuick('reddit')">
+                Reddit <span class="quick-pill-count" id="splat-count-reddit">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="amazon" onclick="setCreatorPlatformQuick('amazon')">
+                Amazon Shop <span class="quick-pill-count" id="splat-count-amazon">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-plat="bluesky" onclick="setCreatorPlatformQuick('bluesky')">
+                Bluesky <span class="quick-pill-count" id="splat-count-bluesky">0</span>
+              </button>
+            </div>
+          </div>
 
-      <!-- Interactive All Social Platforms Filter Strip -->
-      <div class="quick-strip-card">
-        <div class="quick-strip-header">
-          <span class="quick-strip-title">Social Platforms</span>
-          <span style="font-size:0.74rem;color:var(--muted);">Filter creators by any linked social channel or storefront</span>
+          <div class="creator-pill-row">
+            <span class="creator-row-tag">Audience</span>
+            <div class="quick-pill-strip" id="creator-tier-strip">
+              <button type="button" class="quick-pill active" data-tier="all" onclick="setCreatorTierQuick('all')">
+                All Sizes <span class="quick-pill-count" id="stier-count-all">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-tier="nano" onclick="setCreatorTierQuick('nano')">
+                Nano (&lt;10K) <span class="quick-pill-count" id="stier-count-nano">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-tier="micro" onclick="setCreatorTierQuick('micro')">
+                Micro (10K&ndash;100K) <span class="quick-pill-count" id="stier-count-micro">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-tier="mid" onclick="setCreatorTierQuick('mid')">
+                Mid (100K&ndash;500K) <span class="quick-pill-count" id="stier-count-mid">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-tier="macro" onclick="setCreatorTierQuick('macro')">
+                Macro (500K&ndash;1M) <span class="quick-pill-count" id="stier-count-macro">0</span>
+              </button>
+              <button type="button" class="quick-pill" data-tier="mega" onclick="setCreatorTierQuick('mega')">
+                Mega (1M+) <span class="quick-pill-count" id="stier-count-mega">0</span>
+              </button>
+            </div>
+          </div>
         </div>
-        <div class="quick-pill-strip" id="creator-platform-strip">
-          <button type="button" class="quick-pill active" data-plat="all" onclick="setCreatorPlatformQuick('all')">
-            All Platforms <span class="quick-pill-count" id="splat-count-all">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="youtube" onclick="setCreatorPlatformQuick('youtube')">
-            YouTube <span class="quick-pill-count" id="splat-count-youtube">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="instagram" onclick="setCreatorPlatformQuick('instagram')">
-            Instagram <span class="quick-pill-count" id="splat-count-instagram">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="tiktok" onclick="setCreatorPlatformQuick('tiktok')">
-            TikTok <span class="quick-pill-count" id="splat-count-tiktok">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="facebook" onclick="setCreatorPlatformQuick('facebook')">
-            Facebook <span class="quick-pill-count" id="splat-count-facebook">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="pinterest" onclick="setCreatorPlatformQuick('pinterest')">
-            Pinterest <span class="quick-pill-count" id="splat-count-pinterest">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="threads" onclick="setCreatorPlatformQuick('threads')">
-            Threads <span class="quick-pill-count" id="splat-count-threads">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="x" onclick="setCreatorPlatformQuick('x')">
-            X / Twitter <span class="quick-pill-count" id="splat-count-x">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="linkedin" onclick="setCreatorPlatformQuick('linkedin')">
-            LinkedIn <span class="quick-pill-count" id="splat-count-linkedin">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="reddit" onclick="setCreatorPlatformQuick('reddit')">
-            Reddit <span class="quick-pill-count" id="splat-count-reddit">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="amazon" onclick="setCreatorPlatformQuick('amazon')">
-            Amazon Shop <span class="quick-pill-count" id="splat-count-amazon">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-plat="bluesky" onclick="setCreatorPlatformQuick('bluesky')">
-            Bluesky <span class="quick-pill-count" id="splat-count-bluesky">0</span>
-          </button>
-        </div>
-      </div>
 
-      <!-- Interactive Total Audience Tier Filter Strip -->
-      <div class="quick-strip-card" style="margin-bottom:18px;">
-        <div class="quick-strip-header">
-          <span class="quick-strip-title">Total Audience Tier</span>
-          <span style="font-size:0.74rem;color:var(--muted);">Filter creators by follower / subscriber size</span>
-        </div>
-        <div class="quick-pill-strip" id="creator-tier-strip">
-          <button type="button" class="quick-pill active" data-tier="all" onclick="setCreatorTierQuick('all')">
-            All Sizes <span class="quick-pill-count" id="stier-count-all">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-tier="nano" onclick="setCreatorTierQuick('nano')">
-            Nano (&lt;10K) <span class="quick-pill-count" id="stier-count-nano">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-tier="micro" onclick="setCreatorTierQuick('micro')">
-            Micro (10K&ndash;100K) <span class="quick-pill-count" id="stier-count-micro">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-tier="mid" onclick="setCreatorTierQuick('mid')">
-            Mid-Tier (100K&ndash;500K) <span class="quick-pill-count" id="stier-count-mid">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-tier="macro" onclick="setCreatorTierQuick('macro')">
-            Macro (500K&ndash;1M) <span class="quick-pill-count" id="stier-count-macro">0</span>
-          </button>
-          <button type="button" class="quick-pill" data-tier="mega" onclick="setCreatorTierQuick('mega')">
-            Mega (1M+) <span class="quick-pill-count" id="stier-count-mega">0</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Creators Trade Category Breakdown -->
-      <div class="card" style="margin-bottom:18px;">
-        <div class="card-header">
-          <h2>Chart: Affiliate Creators by Trade Category</h2>
-          <span style="font-size:0.76rem;color:var(--muted)">Click any trade bar to filter the creators table below</span>
-        </div>
-        <div class="card-body" id="creators-category-chart"></div>
-      </div>
-
-      <!-- Creator Filter Panel -->
-      <div class="filter-panel" id="creators-filter-panel">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;gap:6px;">
-          <h2 style="font-size:0.95rem;font-weight:600;color:var(--text);">Section 2: Filter Creators &amp; Export Outreach List</h2>
-          <span style="font-size:0.76rem;color:var(--muted);">Filter by trade bucket, social platform, total audience tier, US/Canada location, or business email</span>
-        </div>
-        <div class="filter-grid" style="grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;">
+        <!-- Row 3: Single-Row Search, Trade, Geo & Contact Refinement -->
+        <div class="creator-filter-bar">
           <div class="field">
-            <label for="creator-search">Keyword Search</label>
-            <input type="text" id="creator-search" placeholder="Search name, handle, bio, email, or city..." oninput="debouncedLoadCreators()" />
+            <label for="creator-search">Search</label>
+            <input type="text" id="creator-search" placeholder="Name, handle, bio, email, city..." oninput="debouncedLoadCreators()" />
           </div>
           <div class="field">
             <label for="creator-category">Trade Category</label>
             <select id="creator-category" onchange="onCreatorCategoryChange()">
-              <option value="all">All Trade Categories</option>
+              <option value="all">All Trades</option>
             </select>
           </div>
           <div class="field">
             <label for="creator-sub-service">Task Category</label>
             <select id="creator-sub-service" onchange="loadCreators()">
-              <option value="all">All Task Categories</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="creator-platform">Social Platform</label>
-            <select id="creator-platform" onchange="onCreatorPlatformSelectChange()">
-              <option value="all">Any Platform</option>
-              <option value="youtube">YouTube</option>
-              <option value="instagram">Instagram</option>
-              <option value="tiktok">TikTok</option>
-              <option value="facebook">Facebook</option>
-              <option value="pinterest">Pinterest</option>
-              <option value="threads">Threads</option>
-              <option value="x">X / Twitter</option>
-              <option value="linkedin">LinkedIn</option>
-              <option value="reddit">Reddit</option>
-              <option value="amazon">Amazon Shop</option>
-              <option value="bluesky">Bluesky</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="creator-tier">Total Audience Tier</label>
-            <select id="creator-tier" onchange="onCreatorTierSelectChange()">
-              <option value="all">All Sizes</option>
-              <option value="micro_mid">Micro + Mid-Tier (10K &ndash; 500K)</option>
-              <option value="mega">Mega (1M+)</option>
-              <option value="macro">Macro (500K &ndash; 1M)</option>
-              <option value="mid">Mid-Tier (100K &ndash; 500K)</option>
-              <option value="micro">Micro (10K &ndash; 100K)</option>
-              <option value="nano">Nano (&lt;10K)</option>
-            </select>
-          </div>
-        </div>
-        <div class="filter-grid-secondary" style="grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));">
-          <div class="field">
-            <label for="creator-contact">Contact Info</label>
-            <select id="creator-contact" onchange="loadCreators()">
-              <option value="all">All Creators</option>
-              <option value="has_email">Has Business Email</option>
-              <option value="has_contact">Has Email or Website</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="creator-contacted">Outreach Status</label>
-            <select id="creator-contacted" onchange="loadCreators()">
-              <option value="all">All Statuses</option>
-              <option value="not_contacted">Not Contacted Yet</option>
-              <option value="contacted">Contacted</option>
+              <option value="all">All Tasks</option>
             </select>
           </div>
           <div class="field">
@@ -583,27 +508,55 @@
             </select>
           </div>
           <div class="field">
-            <label for="creator-province">Province / State (US &amp; CA)</label>
+            <label for="creator-province">Province / State</label>
             <select id="creator-province" onchange="onCreatorProvinceChange()">
-              <option value="all">All States &amp; Provinces</option>
+              <option value="all">All Regions</option>
             </select>
           </div>
           <div class="field">
-            <label for="creator-city">City (US &amp; CA)</label>
+            <label for="creator-city">City</label>
             <select id="creator-city" onchange="loadCreators()">
               <option value="all">All Cities</option>
             </select>
           </div>
-          <div style="align-self:end;">
-            <button class="secondary" onclick="resetCreatorFilters()">Reset Filters</button>
+          <div class="field">
+            <label for="creator-contact">Contact</label>
+            <select id="creator-contact" onchange="loadCreators()">
+              <option value="all">Any Contact</option>
+              <option value="has_email">Has Email</option>
+              <option value="has_contact">Email or Site</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="creator-contacted">Outreach</label>
+            <select id="creator-contacted" onchange="loadCreators()">
+              <option value="all">Any Status</option>
+              <option value="not_contacted">Not Contacted</option>
+              <option value="contacted">Contacted</option>
+            </select>
+          </div>
+          <div>
+            <button class="secondary" onclick="resetCreatorFilters()" style="padding:6px 11px;font-size:0.79rem;">Reset</button>
           </div>
         </div>
       </div>
 
-      <!-- Creators Table -->
-      <div class="card">
-        <div class="card-header">
-          <h2>DIY &amp; Home Service Creators</h2>
+      <!-- Optional Collapsible 2-Column Trade Breakdown Drawer (Hidden by Default so Table Stays Above the Fold) -->
+      <div class="card hidden" id="creators-chart-drawer" style="margin-bottom:12px;">
+        <div class="card-header" style="padding:10px 16px;">
+          <h2>Affiliate Creators by Trade Category</h2>
+          <span style="font-size:0.75rem;color:var(--muted)">Click any trade bar to filter the table right below</span>
+        </div>
+        <div class="card-body creator-trade-grid" id="creators-category-chart" style="padding:12px 16px;"></div>
+      </div>
+
+      <!-- Creators Results Table Immediately Below Filters -->
+      <div class="card" id="creators-results-card">
+        <div class="card-header" style="padding:11px 16px;flex-wrap:wrap;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h2>DIY &amp; Home Service Creators</h2>
+            <div class="active-filter-chips" id="creator-active-chips"></div>
+          </div>
           <div id="creators-results-count" style="font-size:0.82rem;color:var(--muted);font-weight:500;">0 creators</div>
         </div>
         <div class="table-wrap">
@@ -741,6 +694,6 @@
     </div>
   </div>
 
-  <script src="./static/app.js?v=37"></script>
+  <script src="./static/app.js?v=38"></script>
 </body>
 </html>
