@@ -591,19 +591,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json({"status": "saved"})
             return
 
-        if path == "/api/reclassify":
-            # Re-run the current rules over everything stored (force=True so rule improvements apply).
-            # LLM enrichment is re-run too if a key is configured.
-            posts = query_posts(intent_type="all", limit=5000)
-            reclassified = [classify_post_rules(p) for p in posts]
-            llm_cfg = get_setting("llm_config", {})
-            reclassified = enrich_posts_with_llm(reclassified, llm_config=llm_cfg, max_batch=20)
-            for p in reclassified:
-                upsert_post(p, force=True)
-            export_static_snapshot()
-            self._send_json({"status": "reclassified", "count": len(reclassified)})
-            return
-
         self._send_json({"error": "Not found"}, 404)
 
 

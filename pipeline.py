@@ -1,3 +1,4 @@
+import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional
@@ -179,6 +180,8 @@ def run_scrape_pipeline(
     if already_stored_stubs:
         touch_seen_posts([p["external_id"] for p in already_stored_stubs], finished_at)
     deleted_detected = mark_missing_posts_deleted(raw_posts, finished_at)
+    reclassified_total = reclassify_all_posts_batch()
+    logs.append(f"Auto-reclassified {reclassified_total} stored posts with latest rules")
 
     conn = get_connection()
     cur = conn.cursor()
@@ -212,8 +215,201 @@ def run_scrape_pipeline(
         "new_stored": new_stored,
         "demand_leads_found": demand_leads,
         "deleted_detected": deleted_detected,
+        "reclassified_total": reclassified_total,
         "logs": logs,
     }
+
+
+def reclassify_all_posts_batch() -> int:
+    """
+    Re-apply current rule classification, contact extraction, task sub-service, and pricing
+    benchmarks across all stored posts in a single fast SQLite transaction (without re-billing
+    paid LLM APIs on old posts, and preserving prior LLM intent tags when present).
+    """
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM posts")
+    all_rows = [dict(r) for r in cur.fetchall()]
+    if not all_rows:
+        conn.close()
+        return 0
+
+    rule_updates = []
+    llm_aux_updates = []
+    for row in all_rows:
+        updated = classify_post_rules(dict(row))
+        sec_json = (
+            json.dumps(updated.get("secondary_categories", []))
+            if isinstance(updated.get("secondary_categories"), list)
+            else str(updated.get("secondary_categories", "[]"))
+        )
+        if str(row.get("classified_by") or "").endswith("_llm"):
+            llm_aux_updates.append(
+                (
+                    updated.get("sub_service", ""),
+                    updated.get("contact_name", ""),
+                    updated.get("phone", ""),
+                    updated.get("email", ""),
+                    updated.get("website", ""),
+                    updated.get("price_mention", ""),
+                    float(updated.get("price_value") or 0.0),
+                    updated.get("price_type", ""),
+                    row["external_id"],
+                )
+            )
+        else:
+            rule_updates.append(
+                (
+                    updated.get("intent_type", "diy_help_needed"),
+                    int(updated.get("intent_score") or 50),
+                    updated.get("primary_category", "General Handyman & Odd Jobs"),
+                    updated.get("sub_service", ""),
+                    sec_json,
+                    updated.get("urgency", "medium"),
+                    updated.get("diy_difficulty", "moderate"),
+                    updated.get("extracted_pain_point", ""),
+                    updated.get("marketing_angle", ""),
+                    updated.get("contact_name", ""),
+                    updated.get("phone", ""),
+                    updated.get("email", ""),
+                    updated.get("website", ""),
+                    updated.get("price_mention", ""),
+                    float(updated.get("price_value") or 0.0),
+                    updated.get("price_type", ""),
+                    row["external_id"],
+                )
+            )
+
+    if rule_updates:
+        cur.executemany(
+            """
+            UPDATE posts SET
+                intent_type = ?,
+                intent_score = ?,
+                primary_category = ?,
+                sub_service = ?,
+                secondary_categories = ?,
+                urgency = ?,
+                diy_difficulty = ?,
+                extracted_pain_point = ?,
+                marketing_angle = ?,
+                contact_name = ?,
+                phone = ?,
+                email = ?,
+                website = ?,
+                price_mention = ?,
+                price_value = ?,
+                price_type = ?
+            WHERE external_id = ?
+            """,
+            rule_updates,
+        )
+    if llm_aux_updates:
+        cur.executemany(
+            """
+            UPDATE posts SET
+                sub_service = ?,
+                contact_name = ?,
+                phone = ?,
+                email = ?,
+                website = ?,
+                price_mention = ?,
+                price_value = ?,
+                price_type = ?
+            WHERE external_id = ?
+            """,
+            llm_aux_updates,
+        )
+    conn.commit()
+    conn.close()
+    return len(all_rows)
+
+
+def reclassify_all_creators_batch() -> Dict[str, int]:
+    """
+    Re-verify and re-classify all stored Affiliate Creators in a single SQLite transaction
+    so backend verification or trade/task category rule updates immediately reflect across
+    all stored creators (pruning any row that violates current verification rules).
+    """
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM creators")
+    all_rows = [dict(r) for r in cur.fetchall()]
+    if not all_rows:
+        conn.close()
+        return {"reclassified": 0, "pruned": 0}
+
+    to_delete = []
+    to_update = []
+    for row in all_rows:
+        social_urls = [
+            row.get(k, "")
+            for k in (
+                "profile_url", "website", "youtube_url", "instagram_url", "tiktok_url",
+                "facebook_url", "x_url", "bluesky_url", "pinterest_url",
+                "threads_url", "linkedin_url", "reddit_url", "amazon_store_url",
+            )
+            if row.get(k)
+        ]
+        if has_adult_or_onlyfans_signal(
+            text=f"{row.get('name', '')} {row.get('handle', '')} {row.get('bio', '')} {row.get('business_email', '')}",
+            urls=social_urls,
+        ) or not is_verified_diy_creator(
+            name=row.get("name", ""),
+            handle=row.get("handle", ""),
+            bio=row.get("bio", ""),
+            platform=row.get("primary_platform", "youtube"),
+            website=row.get("website", ""),
+            social_urls=social_urls,
+            followers_count=int(row.get("audience_count") or 0),
+        ):
+            to_delete.append((row["creator_id"],))
+            continue
+
+        updated = classify_creator(dict(row))
+        sec_json = (
+            json.dumps(updated.get("secondary_categories", []))
+            if isinstance(updated.get("secondary_categories"), list)
+            else str(updated.get("secondary_categories", "[]"))
+        )
+        country_val = (updated.get("country") or "").strip()
+        prov_val = (updated.get("province_state") or "").strip() if country_val in ("United States", "Canada") else ""
+        city_val = (updated.get("city") or "").strip() if country_val in ("United States", "Canada") else ""
+        to_update.append(
+            (
+                country_val,
+                prov_val,
+                city_val,
+                int(updated.get("audience_count") or 0),
+                updated.get("audience_tier", "micro"),
+                updated.get("primary_category", "General Handyman & Odd Jobs"),
+                updated.get("sub_service", ""),
+                sec_json,
+                row["creator_id"],
+            )
+        )
+
+    if to_delete:
+        cur.executemany("DELETE FROM creators WHERE creator_id = ?", to_delete)
+    if to_update:
+        cur.executemany(
+            """
+            UPDATE creators SET
+                country = ?,
+                province_state = ?,
+                city = ?,
+                audience_count = ?,
+                audience_tier = ?,
+                primary_category = ?,
+                sub_service = ?,
+                secondary_categories = ?
+            WHERE creator_id = ?
+            """,
+            to_update,
+        )
+    conn.commit()
+    conn.close()
+    return {"reclassified": len(to_update), "pruned": len(to_delete)}
 
 
 def run_creators_scrape_pipeline(max_new_profiles: int = 85) -> Dict[str, Any]:
@@ -267,10 +463,17 @@ def run_creators_scrape_pipeline(max_new_profiles: int = 85) -> Dict[str, Any]:
         if classified.get("business_email"):
             with_email += 1
 
+    reclass_stats = reclassify_all_creators_batch()
+
     return {
         "total_fetched": len(raw_creators),
         "new_stored": new_stored,
         "with_email": with_email,
         "rejected_guard": rejected_guard,
-        "logs": [f"Scraped {len(raw_creators)} verified DIY creators ({new_stored} new, {with_email} with business email)"],
+        "reclassified_total": reclass_stats["reclassified"],
+        "pruned_legacy": reclass_stats["pruned"],
+        "logs": [
+            f"Scraped {len(raw_creators)} verified DIY creators ({new_stored} new, {with_email} with business email; "
+            f"auto-reclassified {reclass_stats['reclassified']} total creators)"
+        ],
     }

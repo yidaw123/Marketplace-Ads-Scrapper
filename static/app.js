@@ -2321,33 +2321,18 @@ async function triggerScrape() {
       res = await runBrowserLiveScrape();
     }
 
+    if (isStaticHost()) {
+      await ensureStaticSnapshot(true);
+    }
     await loadDashboard();
-    alert(`Scrape complete! Fetched ${res.total_fetched} posts (${res.new_stored} new stored, ${res.demand_leads_found} demand leads).`);
+    const reclassNote = res.reclassified_total ? `, ${res.reclassified_total} total listings refreshed with latest rules` : "";
+    alert(`Scrape complete! Fetched ${res.total_fetched} posts (${res.new_stored} new stored, ${res.demand_leads_found} demand leads${reclassNote}).`);
   } catch (e) {
     alert("Error running scrape: " + e.message);
   } finally {
     clearInterval(timer);
     btn.disabled = false;
     btn.textContent = "Run Live Scrape";
-  }
-}
-
-async function triggerReclassify() {
-  if (!confirm("Re-run classification on all stored posts with the latest rules (and LLM, if configured)?")) return;
-  const apiBase = isStaticHost() ? "http://127.0.0.1:8765" : "";
-  try {
-    if (!(await isBackendReachable(apiBase))) throw new Error("No local backend");
-    const resp = await fetchWithTimeout(`${apiBase}/api/reclassify`, { method: "POST" }, 15000);
-    const ctype = resp.headers.get("content-type") || "";
-    if (!resp.ok || !ctype.includes("application/json")) throw new Error("No local backend");
-    const res = await resp.json();
-    await loadDashboard();
-    alert(`Reclassified ${res.count} posts.`);
-  } catch (_e) {
-    await ensureStaticSnapshot(true);
-    await loadDashboard();
-    const cnt = (staticSnapshot && staticSnapshot.posts) ? staticSnapshot.posts.length : 0;
-    alert(`Refreshed latest classified cloud dataset (${cnt} posts).`);
   }
 }
 
@@ -3741,7 +3726,9 @@ async function triggerCreatorsScrape() {
   try {
     const apiBase = isStaticHost() ? "http://127.0.0.1:8765" : "";
     if (!(await isBackendReachable(apiBase))) {
-      alert("Creator scraping requires the local Python server running on http://127.0.0.1:8765 (or an automated cloud snapshot update). Showing archived creators.");
+      await ensureStaticSnapshot(true);
+      await Promise.all([loadCreatorsSummary(), loadCreators()]);
+      alert("Creator scraping requires the local Python server on http://127.0.0.1:8765. Refreshed latest cloud-classified creators snapshot.");
       return;
     }
     const resp = await fetchWithTimeout(`${apiBase}/api/scrape-creators`, {
@@ -3751,8 +3738,20 @@ async function triggerCreatorsScrape() {
     }, 240000);
     const res = await resp.json();
     if (!resp.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+    if (isStaticHost()) {
+      await ensureStaticSnapshot(true);
+    }
+    // Refresh category/task metadata in case backend categories changed, then reload summary & table
+    try {
+      const sumMeta = await fetchJsonWithFallback("/api/summary", snap => computeStaticSummary(snap, "all", "all", "all", "", ""));
+      if (sumMeta && sumMeta.categories_list) {
+        summaryData = { ...(summaryData || {}), categories_list: sumMeta.categories_list, sub_services_map: sumMeta.sub_services_map || {} };
+        populateFilterDropdowns(summaryData);
+      }
+    } catch (_) {}
     await Promise.all([loadCreatorsSummary(), loadCreators()]);
-    alert(`Creator scrape complete! Processed ${res.total_fetched} DIY creators (${res.new_stored} newly added, ${res.with_email} with business emails).`);
+    const reclassNote = res.reclassified_total ? ` · ${res.reclassified_total} total creators synced with latest rules` : "";
+    alert(`Creator scrape complete! Processed ${res.total_fetched} new candidates (${res.new_stored} newly added, ${res.with_email} with business emails${reclassNote}).`);
   } catch (e) {
     alert("Error scraping creators: " + e.message);
   } finally {
